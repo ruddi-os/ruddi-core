@@ -1,0 +1,5 @@
+# Keep LF line endings in the repository and in working trees on every OS:
+# the code, scripts and units all run on Linux.
+* text=auto eol=lf
+*.png binary
+*.ico binary

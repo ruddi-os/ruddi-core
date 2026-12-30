@@ -1,0 +1,57 @@
+# Reference unit, installed by ruddi-os. Listens for routers that tell
+# clients to use other DNS servers over IPv6 (a common way around the
+# filter) and reports them to ruddi-sysd through its diag.json. Only
+# listens; sends nothing.
+[Unit]
+Description=Watch IPv6 router announcements for other DNS servers
+Documentation=https://codeberg.org/RuDDI-OS/ruddi-core
+After=network-pre.target
+# No IPv6 in the kernel, nothing to watch.
+ConditionPathExists=/proc/net/if_inet6
+
+[Service]
+Type=simple
+User=ruddi-net
+Group=ruddi-net
+ExecStart=/usr/bin/ruddi-sysd watch-ra
+RuntimeDirectory=ruddi-ra-watch
+RuntimeDirectoryMode=0755
+Restart=always
+RestartSec=30s
+# The ICMPv6 socket. A kernel filter lets through router advertisements only.
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+InaccessiblePaths=-/data -/run/dbus
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+UMask=0022
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources @setuid @keyring @aio @memlock @ipc
+SystemCallFilter=~splice tee vmsplice userfaultfd kcmp
+SystemCallErrorNumber=EPERM
+# AF_NETLINK: the device's own addresses, which are not "other" servers.
+RestrictAddressFamilies=AF_INET6 AF_NETLINK
+IPAddressDeny=any
+IPAddressAllow=link-local multicast
+MemoryMax=16M
+TasksMax=4
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

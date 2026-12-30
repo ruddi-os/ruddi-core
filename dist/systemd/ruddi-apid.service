@@ -1,0 +1,78 @@
+# Reference unit, installed by ruddi-os. The API and the web UI over HTTPS as
+# the unprivileged user ruddi-api. Changes go through ruddi-sysd
+# (/run/ruddi/sysd.sock) and ruddi-dnsd (/run/ruddi/dnsd.sock); the query
+# history is only read. See docs/apid.md.
+[Unit]
+Description=RuDDI API and web UI
+Documentation=https://codeberg.org/RuDDI-OS/ruddi-core
+Requires=ruddi-apid.socket
+# Wants, not Requires: with one of them down, the UI still says so.
+Wants=ruddi-sysd.socket ruddi-dnsd-control.socket data.mount
+After=ruddi-apid.socket ruddi-sysd.socket ruddi-dnsd-control.socket data.mount ruddi-network-setup.service
+# Never give up, only wait longer between tries (see RestartSteps=).
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+User=ruddi-api
+Group=ruddi-api
+# The sysd socket; sysd gives this user the admin role.
+SupplementaryGroups=ruddi-sysd
+ExecStart=/usr/bin/ruddi-apid
+# /run/ruddi-apid/diag.json: health items for ruddi-sysd.
+RuntimeDirectory=ruddi-apid
+RuntimeDirectoryMode=0755
+WatchdogSec=60s
+Restart=always
+RestartSec=1s
+RestartSteps=6
+RestartMaxDelaySec=60s
+TimeoutStopSec=10s
+# The sockets come from ruddi-apid.socket: no capability is needed.
+CapabilityBoundingSet=
+AmbientCapabilities=
+NoNewPrivileges=yes
+LimitNOFILE=1024
+# Accounts, API tokens and the device certificate, readable for nobody else.
+# "-": still starts when the folder is missing.
+ProtectSystem=strict
+ReadWritePaths=-/data/api
+ReadOnlyPaths=-/data/history
+InaccessiblePaths=-/data/secrets -/data/ssh -/data/network -/data/config
+# Everything on the system bus belongs to root's programs.
+InaccessiblePaths=-/run/dbus
+UMask=0077
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources @setuid @keyring @aio @memlock @ipc
+SystemCallFilter=~splice tee vmsplice userfaultfd kcmp
+# The password thread lowers its own priority.
+SystemCallFilter=setpriority
+SystemCallErrorNumber=EPERM
+# AF_NETLINK: the device's own addresses, for its certificate.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+# DNS and DHCP come first, for the processor, the card and the memory.
+CPUWeight=50
+IOWeight=50
+OOMScoreAdjust=300
+MemoryMax=96M
+
+[Install]
+WantedBy=multi-user.target

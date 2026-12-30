@@ -1,0 +1,31 @@
+# ruddi-dnsd settings for the ruddi-conformance suite. Copy to
+# env/dnsd/config.toml there. Same format as /data/config/config.toml;
+# ruddi-dnsd reads only [system] and [dns].
+schema = 1
+
+[system]
+hostname = "ruddi"
+
+[dns]
+# Docker networks have no IPv6 by default.
+listen = ["0.0.0.0:53"]
+upstreams = ["10.53.0.2:53"]
+# The harness's queries arrive from the Docker gateway 10.53.0.1.
+allow_clients = ["10.53.0.0/24", "127.0.0.0/8"]
+# Off: the suite sends many queries from one address.
+rate_limit_per_minute = 0
+response_mode = "null"
+block_ttl = 2
+cname_inspection = true
+rebinding_protection = true
+special_domains = true
+lists = [
+  { name = "domains", url = "http://10.53.0.2/domains.txt" },
+  { name = "abp", url = "http://10.53.0.2/abp.txt" },
+  { name = "allow", url = "http://10.53.0.2/allow.txt", kind = "allow" },
+]
+records = [
+  { name = "nas.home.arpa", type = "A", value = "192.168.1.10" },
+  { name = "printer.home.arpa", type = "A", value = "192.168.1.20" },
+  { name = "files.home.arpa", type = "CNAME", value = "nas.home.arpa" },
+]

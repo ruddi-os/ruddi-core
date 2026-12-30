@@ -1,0 +1,15 @@
+# Reference unit, installed by ruddi-os. Clients in group ruddi-sysd
+# (ruddi-apid) and root (ruddictl) can connect; sysd checks roles itself.
+[Unit]
+Description=RuDDI system daemon socket
+
+[Socket]
+ListenStream=/run/ruddi/sysd.sock
+SocketUser=root
+SocketGroup=ruddi-sysd
+SocketMode=0660
+DirectoryMode=0755
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

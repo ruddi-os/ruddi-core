@@ -1,0 +1,54 @@
+# Reference unit, installed by ruddi-os.
+[Unit]
+Description=RuDDI system daemon
+Documentation=https://codeberg.org/RuDDI-OS/ruddi-core
+Requires=ruddi-sysd.socket
+# Ordered after /data but not requiring it: with a broken /data, sysd still
+# runs on default settings, raises a diagnostic and stays the recovery path.
+After=ruddi-sysd.socket ruddi-restore-time.service ruddi-provision.service ruddi-network-setup.service data.mount
+Wants=data.mount
+# sysd feeds the watchdog chain (hardware watchdog <- systemd <- sysd).
+# If it keeps failing, reboot: an unmanageable appliance is worse.
+StartLimitIntervalSec=10min
+StartLimitBurst=5
+StartLimitAction=reboot
+
+[Service]
+Type=notify
+ExecStart=/usr/bin/ruddi-sysd serve
+WatchdogSec=90s
+Restart=always
+RestartSec=2s
+TimeoutStopSec=20s
+# sysd is the one privileged daemon (plan section 2). It keeps root, but
+# gets the hardening that does not get in the way of its job.
+ProtectSystem=strict
+# /run: network files, console text, the boot selection partition while a
+# file on it changes. /sys (status LED) and /dev (reset button) are not
+# covered by ProtectSystem=.
+ReadWritePaths=/data /run
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+# What none of its tools (systemctl, rauc, mkfs.ext4, e2fsck) needs.
+SystemCallFilter=~@module @raw-io @cpu-emulation @debug @obsolete @keyring
+SystemCallErrorNumber=EPERM
+CapabilityBoundingSet=~CAP_SYS_MODULE CAP_SYS_RAWIO CAP_SYS_PTRACE CAP_SYS_CHROOT CAP_NET_ADMIN CAP_NET_RAW CAP_BPF CAP_PERFMON CAP_MAC_ADMIN CAP_MAC_OVERRIDE CAP_LINUX_IMMUTABLE CAP_AUDIT_CONTROL
+# AF_NETLINK for network state, AF_INET for the health check of a new
+# release (its own DNS and web server). sysd itself never talks to the
+# network: ruddi-update-fetch and RAUC do the downloads.
+RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+# Keep sysd small and alive under memory pressure, behind DNS.
+OOMScoreAdjust=-500
+MemoryMax=64M
+
+[Install]
+WantedBy=multi-user.target

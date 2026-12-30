@@ -1,0 +1,1461 @@
+{
+  "$defs": {
+    "AddressMode": {
+      "enum": [
+        "dhcp",
+        "static"
+      ],
+      "type": "string"
+    },
+    "Addressing": {
+      "description": "IPv4 addressing and IPv6 autoconfiguration of one interface. The device\nitself always resolves names through its own DNS engine, so there is no\nper-interface DNS server setting.",
+      "properties": {
+        "address": {
+          "description": "IPv4 address with prefix, e.g. `192.168.1.2/24` (static mode).",
+          "type": "string"
+        },
+        "gateway": {
+          "description": "Default gateway (static mode).",
+          "format": "ip",
+          "type": "string"
+        },
+        "ipv6_slaac": {
+          "default": true,
+          "description": "Take IPv6 addresses from router advertisements.",
+          "type": "boolean"
+        },
+        "mode": {
+          "$ref": "#/$defs/AddressMode",
+          "default": "dhcp"
+        }
+      },
+      "type": "object"
+    },
+    "Channel": {
+      "description": "Which releases the device follows.",
+      "oneOf": [
+        {
+          "const": "stable",
+          "description": "Every finished release.",
+          "type": "string"
+        },
+        {
+          "const": "security",
+          "description": "Only releases that fix security problems.",
+          "type": "string"
+        },
+        {
+          "const": "beta",
+          "description": "Test releases, before they are finished.",
+          "type": "string"
+        }
+      ]
+    },
+    "ClientEntry": {
+      "description": "A device or network and its groups.",
+      "properties": {
+        "groups": {
+          "default": [
+            "default"
+          ],
+          "description": "Replaces `default`; list `\"default\"` to keep it. Empty: no\nfiltering at all for this client.",
+          "items": {
+            "maxLength": 32,
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "match": {
+          "description": "`aa:bb:cc:dd:ee:ff`, `192.168.1.20`, `192.168.1.0/24`, or a host\nname known from DHCP or the local records (`tablet`).",
+          "type": "string"
+        },
+        "name": {
+          "default": "",
+          "type": "string"
+        }
+      },
+      "required": [
+        "match"
+      ],
+      "type": "object"
+    },
+    "ConditionalForwarder": {
+      "description": "A domain or reverse zone sent to its own servers.",
+      "properties": {
+        "comment": {
+          "default": "",
+          "maxLength": 256,
+          "type": "string"
+        },
+        "servers": {
+          "description": "Same syntax as `dns.upstreams`; plain DNS is normal here (routers).",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 4,
+          "minItems": 1,
+          "type": "array"
+        },
+        "zone": {
+          "description": "`lan`, `corp.example`, or a prefix (`192.168.1.0/24`) for the\nreverse names of its addresses.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "zone",
+        "servers"
+      ],
+      "type": "object"
+    },
+    "DhcpConfig": {
+      "properties": {
+        "enabled": {
+          "default": false,
+          "type": "boolean"
+        },
+        "hosts": {
+          "default": [],
+          "description": "Known devices: a fixed address, a name, or both.",
+          "items": {
+            "$ref": "#/$defs/DhcpHost"
+          },
+          "maxItems": 2048,
+          "type": "array"
+        },
+        "ignore_other_servers": {
+          "default": false,
+          "description": "Serve although another DHCP server answers on the same network. Only\nfor setups that split one range between two servers on purpose.",
+          "type": "boolean"
+        },
+        "scopes": {
+          "default": [],
+          "description": "One per network interface.",
+          "items": {
+            "$ref": "#/$defs/DhcpScope"
+          },
+          "maxItems": 16,
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "DhcpHost": {
+      "description": "A known device.",
+      "properties": {
+        "ip": {
+          "description": "Fixed address, inside or outside the automatic range. Without one\nthe device gets an address from the range.",
+          "format": "ipv4",
+          "type": "string"
+        },
+        "mac": {
+          "type": "string"
+        },
+        "name": {
+          "description": "Name in the local domain. Wins over the name the device sends.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "mac"
+      ],
+      "type": "object"
+    },
+    "DhcpOption": {
+      "description": "An extra option sent to every client of a scope.",
+      "properties": {
+        "code": {
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "type": {
+          "$ref": "#/$defs/OptionKind",
+          "default": "text"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "value"
+      ],
+      "type": "object"
+    },
+    "DhcpScope": {
+      "description": "The network served on one interface.",
+      "properties": {
+        "dns_servers": {
+          "default": [],
+          "description": "DNS servers for clients. Empty: this device.",
+          "items": {
+            "format": "ipv4",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "domain": {
+          "default": "",
+          "description": "Domain name for clients. Empty: `dns.local_domain`.",
+          "type": "string"
+        },
+        "exclude": {
+          "default": [],
+          "description": "Addresses in the range that are never given out automatically:\n`192.168.1.150` or `192.168.1.150-192.168.1.160`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "interface": {
+          "description": "`ethernet` (the wired port), `wifi`, or an interface name such as\n`eth0.20`.",
+          "type": "string"
+        },
+        "known_clients_only": {
+          "default": false,
+          "description": "Serve only the devices in `dhcp.hosts`.",
+          "type": "boolean"
+        },
+        "lease_secs": {
+          "default": 86400,
+          "format": "uint32",
+          "maximum": 31536000,
+          "minimum": 120,
+          "type": "integer"
+        },
+        "name": {
+          "description": "Short unique name, shown in the UI and the logs.",
+          "type": "string"
+        },
+        "ntp_servers": {
+          "default": [],
+          "description": "NTP servers for clients. Empty: this device, when `time.serve_lan`\nis on and it really answers NTP with a synchronised clock.",
+          "items": {
+            "format": "ipv4",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "options": {
+          "default": [],
+          "description": "Extra DHCP options.",
+          "items": {
+            "$ref": "#/$defs/DhcpOption"
+          },
+          "type": "array"
+        },
+        "range_end": {
+          "format": "ipv4",
+          "type": "string"
+        },
+        "range_start": {
+          "description": "First and last address given out automatically.",
+          "format": "ipv4",
+          "type": "string"
+        },
+        "rapid_commit": {
+          "default": true,
+          "description": "Two-message exchange for clients that ask for it (RFC 4039).",
+          "type": "boolean"
+        },
+        "router": {
+          "description": "The router (default gateway) clients use. `0.0.0.0` sends none, for\na network without internet access.",
+          "format": "ipv4",
+          "type": "string"
+        },
+        "search": {
+          "default": [],
+          "description": "Further domains clients try for short names.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "subnet": {
+          "description": "The network with its prefix, for example `192.168.1.0/24`. The\ndevice needs a fixed address in it.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "interface",
+        "subnet",
+        "range_start",
+        "range_end"
+      ],
+      "type": "object"
+    },
+    "DiagnosticsConfig": {
+      "properties": {
+        "clock_unsynced_grace_secs": {
+          "default": 900,
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "data_free_min_percent": {
+          "default": 10,
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "hold_secs": {
+          "default": 300,
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "load_high_per_cpu": {
+          "default": 2.0,
+          "format": "float",
+          "type": "number"
+        },
+        "memory_pressure_high": {
+          "default": 10.0,
+          "description": "PSI memory \"some\" avg60 percentage that counts as high pressure.",
+          "format": "float",
+          "type": "number"
+        },
+        "swap_high_percent": {
+          "default": 25,
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "temperature_high_c": {
+          "default": 80,
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "DnsConfig": {
+      "properties": {
+        "allow_clients": {
+          "default": [
+            "127.0.0.0/8",
+            "10.0.0.0/8",
+            "172.16.0.0/12",
+            "192.168.0.0/16",
+            "169.254.0.0/16",
+            "100.64.0.0/10",
+            "::1/128",
+            "fc00::/7",
+            "fe80::/10"
+          ],
+          "description": "Clients allowed to query, as prefixes. Everything else is REFUSED,\nso the device can never become an open resolver.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "allow_local_networks": {
+          "default": true,
+          "description": "Clients in the networks of the device's own interfaces may query\ntoo, for example from the home's public IPv6 prefix. Only networks\nof at least /16 (IPv4) or /48 (IPv6) count.",
+          "type": "boolean"
+        },
+        "block_ttl": {
+          "default": 2,
+          "description": "TTL of blocked answers, short so unblocking works at once.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "cache_entries": {
+          "default": 10000,
+          "description": "Upper bound on cached answers (0 turns the cache off).",
+          "format": "uint32",
+          "maximum": 1000000,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "cache_exclude": {
+          "default": [],
+          "description": "Domains (and their subdomains) whose answers are never cached: every\nquestion goes to the upstreams, and no old answer stands in.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "cache_max_negative_ttl": {
+          "default": 3600,
+          "description": "Seconds a \"no such name\" or \"no such record\" answer is kept at most\n(RFC 2308; 0: not kept).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "cache_max_ttl": {
+          "default": 86400,
+          "description": "Seconds an answer is kept at most, whatever its TTL says.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "cache_min_ttl": {
+          "default": 0,
+          "description": "Seconds an answer is kept at least, even when its TTL is shorter\n(0: as long as the TTL says). Devices are given the longer TTL too.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "cache_snapshot": {
+          "$ref": "#/$defs/Toggle",
+          "default": "auto",
+          "description": "Save the cache to `/data/state` on a clean stop and load it at\nstart; `auto` is off on the lite profile."
+        },
+        "clients": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ClientEntry"
+          },
+          "maxItems": 1024,
+          "type": "array"
+        },
+        "cname_inspection": {
+          "default": true,
+          "description": "Check every CNAME target in an answer against the lists.",
+          "type": "boolean"
+        },
+        "forwarders": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ConditionalForwarder"
+          },
+          "maxItems": 64,
+          "type": "array"
+        },
+        "groups": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Group"
+          },
+          "maxItems": 64,
+          "type": "array"
+        },
+        "history": {
+          "$ref": "#/$defs/HistoryConfig",
+          "default": {
+            "exclude_clients": [],
+            "exclude_domains": [],
+            "flush_secs": 0,
+            "max_mib": 0,
+            "privacy": "full",
+            "query_days": 0,
+            "stats_days": 365
+          },
+          "description": "What the query history keeps."
+        },
+        "listen": {
+          "default": [
+            "0.0.0.0:53",
+            "[::]:53"
+          ],
+          "description": "Addresses to bind when systemd does not pass sockets in.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "lists": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ListSubscription"
+          },
+          "maxItems": 256,
+          "type": "array"
+        },
+        "local_domain": {
+          "default": "home.arpa",
+          "description": "Local domain; names under it are answered from `records` only.",
+          "type": "string"
+        },
+        "local_ttl": {
+          "default": 60,
+          "description": "TTL of local records and of the device's own name.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "prefetch": {
+          "default": true,
+          "description": "Refresh popular cache entries shortly before they expire.",
+          "type": "boolean"
+        },
+        "rate_limit_per_minute": {
+          "default": 1000,
+          "description": "Queries per minute per client (0 = no limit). Over the limit the\nclient gets REFUSED.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "rebinding_allow": {
+          "default": [],
+          "description": "Domains (and their subdomains) allowed to answer private addresses.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "rebinding_protection": {
+          "default": true,
+          "description": "Drop private addresses in answers for public names.",
+          "type": "boolean"
+        },
+        "records": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/LocalRecord"
+          },
+          "maxItems": 4096,
+          "type": "array"
+        },
+        "response_ip": {
+          "default": [],
+          "description": "For `response_mode = \"ip\"`: at most one IPv4 and one IPv6 address\nthat blocked names resolve to (for example a local block page).",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 2,
+          "type": "array"
+        },
+        "response_mode": {
+          "$ref": "#/$defs/ResponseMode",
+          "default": "null",
+          "description": "What a blocked name gets."
+        },
+        "rules": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Rule"
+          },
+          "maxItems": 10000,
+          "type": "array"
+        },
+        "serve_stale": {
+          "default": true,
+          "description": "Answer from expired cache entries when no upstream answers\n(RFC 8767).",
+          "type": "boolean"
+        },
+        "serve_stale_max_seconds": {
+          "default": 86400,
+          "description": "How long after it expired an answer may still stand in, in seconds.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "special": {
+          "$ref": "#/$defs/SpecialDomains",
+          "default": {
+            "doh_canary": true,
+            "private_relay": true,
+            "resolver_arpa": true
+          },
+          "description": "One switch per special domain (plan 5.1 step 3)."
+        },
+        "special_domains": {
+          "default": true,
+          "description": "Master switch for the special domains in `special`: off turns all\nof them off. Names that never exist (`localhost`, `invalid`, `test`,\n`local`, `onion`, `alt`) are always answered locally.",
+          "type": "boolean"
+        },
+        "trusted_routers": {
+          "default": [],
+          "description": "Forwarding routers whose EDNS Client Subnet and MAC options name the\nreal client (plan 5.1 step 2). Options from anyone else are ignored,\nso no device can claim another one's policy.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "upstream_selection": {
+          "$ref": "#/$defs/UpstreamSelection",
+          "default": "fastest",
+          "description": "`fastest`: ask the upstream with the lowest recent latency first;\n`failover`: ask them in the order given."
+        },
+        "upstream_timeout_ms": {
+          "default": 1800,
+          "description": "Time to wait for any upstream before answering SERVFAIL.",
+          "format": "uint32",
+          "maximum": 10000,
+          "minimum": 300,
+          "type": "integer"
+        },
+        "upstreams": {
+          "default": [
+            "tls://9.9.9.9#dns.quad9.net",
+            "https://1.1.1.2/dns-query#security.cloudflare-dns.com",
+            "https://149.112.112.112/dns-query#dns.quad9.net",
+            "tls://1.0.0.2#security.cloudflare-dns.com",
+            "tls://[2620:fe::fe]#dns.quad9.net",
+            "https://[2606:4700:4700::1112]/dns-query#security.cloudflare-dns.com",
+            "https://[2620:fe::9]/dns-query#dns.quad9.net",
+            "tls://[2606:4700:4700::1002]#security.cloudflare-dns.com"
+          ],
+          "description": "Upstream resolvers: plain DNS (`9.9.9.9`, `9.9.9.9:53`,\n`[2620:fe::fe]:53`) or DNS over TLS (`tls://9.9.9.9#dns.quad9.net`).\nLeft out of `config.toml`, it is `DEFAULT_UPSTREAMS`; an empty\nlist means only local names are answered.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 16,
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "Group": {
+      "description": "A policy group. `default` needs no entry; one may name it.",
+      "properties": {
+        "description": {
+          "default": "",
+          "maxLength": 256,
+          "type": "string"
+        },
+        "id": {
+          "description": "Stable id: 1-32 characters of `a-z`, `0-9` and `-`.",
+          "maxLength": 32,
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "type": "string"
+        },
+        "name": {
+          "default": "",
+          "type": "string"
+        },
+        "response_mode": {
+          "$ref": "#/$defs/ResponseMode",
+          "description": "What this group's blocked names get; left out, `dns.response_mode`."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "HistoryConfig": {
+      "properties": {
+        "exclude_clients": {
+          "default": [],
+          "description": "Clients (address or prefix) that are never recorded or counted.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 256,
+          "type": "array"
+        },
+        "exclude_domains": {
+          "default": [],
+          "description": "Domains, with everything under them, that are never recorded or\ncounted.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 256,
+          "type": "array"
+        },
+        "flush_secs": {
+          "default": 0,
+          "description": "Seconds between writes to the card. Queries in between are in RAM\n(and already visible); a power cut loses them. 0: automatic\n(60, or 180 on `lite`).",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_mib": {
+          "default": 0,
+          "description": "Largest size of the history file in MiB. The oldest queries go\nfirst. 0: automatic (256, or 64 on `lite`).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "privacy": {
+          "$ref": "#/$defs/Privacy",
+          "default": "full"
+        },
+        "query_days": {
+          "default": 0,
+          "description": "Days to keep single queries. 0: automatic (30, or 7 on `lite`).",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "stats_days": {
+          "default": 365,
+          "description": "Days to keep statistics (totals, top names and clients).",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "ListSubscription": {
+      "description": "A list downloaded by `ruddi-listc update`.",
+      "properties": {
+        "enabled": {
+          "default": true,
+          "type": "boolean"
+        },
+        "groups": {
+          "default": [
+            "default"
+          ],
+          "description": "Groups the list applies to.",
+          "items": {
+            "maxLength": 32,
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "kind": {
+          "$ref": "#/$defs/SubscriptionKind",
+          "default": "block"
+        },
+        "name": {
+          "description": "Short unique name, shown as the block reason.",
+          "type": "string"
+        },
+        "title": {
+          "default": "",
+          "description": "Shown in the UI; free text.",
+          "type": "string"
+        },
+        "url": {
+          "pattern": "^https?://",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "url"
+      ],
+      "type": "object"
+    },
+    "LocalRecord": {
+      "description": "A record of the local zone.",
+      "properties": {
+        "comment": {
+          "default": "",
+          "maxLength": 256,
+          "type": "string"
+        },
+        "name": {
+          "description": "`nas` (under the local domain) or a full name `nas.home.arpa`.",
+          "type": "string"
+        },
+        "ttl": {
+          "default": 0,
+          "description": "0 = `local_ttl`.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "type": {
+          "examples": [
+            "A",
+            "AAAA",
+            "CNAME",
+            "MX",
+            "PTR",
+            "SRV",
+            "TXT"
+          ],
+          "type": "string"
+        },
+        "value": {
+          "description": "`A` address, `AAAA` address, `CNAME`/`PTR` target name,\n`MX` \"preference host\", `SRV` \"priority weight port target\",\n`TXT` text.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "value"
+      ],
+      "type": "object"
+    },
+    "NetworkConfig": {
+      "properties": {
+        "confirm_secs": {
+          "default": 120,
+          "description": "Seconds to wait for a confirmation before a network change is undone.",
+          "format": "uint32",
+          "maximum": 900,
+          "minimum": 30,
+          "type": "integer"
+        },
+        "ethernet": {
+          "$ref": "#/$defs/Addressing",
+          "default": {
+            "address": null,
+            "gateway": null,
+            "ipv6_slaac": true,
+            "mode": "dhcp"
+          }
+        },
+        "wifi": {
+          "$ref": "#/$defs/WifiConfig",
+          "default": {
+            "address": null,
+            "country": null,
+            "enabled": false,
+            "gateway": null,
+            "hidden": false,
+            "ipv6_slaac": true,
+            "mode": "dhcp",
+            "security": "wpa2",
+            "ssid": null
+          }
+        }
+      },
+      "type": "object"
+    },
+    "OptionKind": {
+      "oneOf": [
+        {
+          "enum": [
+            "text",
+            "u8",
+            "u16",
+            "u32"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "ip",
+          "description": "One or more IPv4 addresses, separated by commas.",
+          "type": "string"
+        },
+        {
+          "const": "hex",
+          "description": "Raw bytes as hex digits, `:` and spaces allowed.",
+          "type": "string"
+        },
+        {
+          "const": "bool",
+          "description": "`true` or `false`.",
+          "type": "string"
+        }
+      ]
+    },
+    "Privacy": {
+      "description": "How much of each query is kept.",
+      "oneOf": [
+        {
+          "const": "full",
+          "description": "Names and clients.",
+          "type": "string"
+        },
+        {
+          "const": "hide_clients",
+          "description": "Names, but not who asked.",
+          "type": "string"
+        },
+        {
+          "const": "hide_domains",
+          "description": "Clients, but not what they asked for.",
+          "type": "string"
+        },
+        {
+          "const": "totals",
+          "description": "Only totals per hour: neither names nor clients.",
+          "type": "string"
+        },
+        {
+          "const": "off",
+          "description": "Nothing at all.",
+          "type": "string"
+        }
+      ]
+    },
+    "ProfileSetting": {
+      "description": "Resource profile: sets defaults, never removes features (plan 4.1).",
+      "enum": [
+        "auto",
+        "lite",
+        "standard"
+      ],
+      "type": "string"
+    },
+    "ResponseMode": {
+      "oneOf": [
+        {
+          "enum": [
+            "nxdomain",
+            "nodata",
+            "refused"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "null",
+          "description": "`0.0.0.0` for A, `::` for AAAA, no data for other types.",
+          "type": "string"
+        },
+        {
+          "const": "ip",
+          "description": "The addresses in `response_ip` (no data for the family without one).",
+          "type": "string"
+        }
+      ]
+    },
+    "Rule": {
+      "description": "An allow or deny rule entered by the owner.",
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/RuleAction",
+          "default": "deny"
+        },
+        "comment": {
+          "default": "",
+          "maxLength": 256,
+          "type": "string"
+        },
+        "created": {
+          "default": 0,
+          "description": "Unix seconds; 0 = unknown.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "enabled": {
+          "default": true,
+          "type": "boolean"
+        },
+        "groups": {
+          "default": [
+            "default"
+          ],
+          "items": {
+            "maxLength": 32,
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "id": {
+          "description": "Unique, never reused (the API hands out the next number).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "invert": {
+          "default": false,
+          "description": "Regex only: the rule applies to names that do NOT match.",
+          "type": "boolean"
+        },
+        "match": {
+          "$ref": "#/$defs/RuleMatch",
+          "default": "exact"
+        },
+        "qtypes": {
+          "default": [],
+          "description": "Query types the rule applies to (`[\"A\", \"AAAA\"]`); empty = all.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "reply": {
+          "default": "",
+          "description": "Deny only: `nxdomain`, `null`, `nodata`, `refused` or an IP\naddress; empty = the group's response mode.",
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "value"
+      ],
+      "type": "object"
+    },
+    "RuleAction": {
+      "enum": [
+        "deny",
+        "allow"
+      ],
+      "type": "string"
+    },
+    "RuleMatch": {
+      "oneOf": [
+        {
+          "const": "exact",
+          "description": "The name itself.",
+          "type": "string"
+        },
+        {
+          "const": "subtree",
+          "description": "The name and everything below it.",
+          "type": "string"
+        },
+        {
+          "const": "regex",
+          "description": "A regular expression searched in the name (lowercase, no trailing\ndot). Linear-time engine, so no pattern can stall the resolver.",
+          "type": "string"
+        }
+      ]
+    },
+    "SpecialDomains": {
+      "description": "Names answered here so devices keep using this resolver and its\nfiltering instead of quietly switching to another one. Each is on by\ndefault; `DnsConfig::special_domains = false` turns all of them off.",
+      "properties": {
+        "doh_canary": {
+          "default": true,
+          "description": "`use-application-dns.net` gets NXDOMAIN, so Firefox does not turn\non its own DNS over HTTPS.",
+          "type": "boolean"
+        },
+        "private_relay": {
+          "default": true,
+          "description": "`mask.icloud.com` and `mask-h2.icloud.com` get NXDOMAIN, so Apple\ndevices tell their user that iCloud Private Relay is off on this\nnetwork instead of sending names around the filter. Off lets\nPrivate Relay work.",
+          "type": "boolean"
+        },
+        "resolver_arpa": {
+          "default": true,
+          "description": "`resolver.arpa` (RFC 9462, discovery of designated resolvers) is\nanswered here with no data, so devices are not pointed to another\nencrypted resolver.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "SshConfig": {
+      "description": "SSH (Dropbear): with keys, with the administrators' passwords, or both.",
+      "properties": {
+        "authorized_keys": {
+          "default": [],
+          "description": "Public keys in `authorized_keys` format, one per entry.",
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "maxItems": 16,
+          "type": "array"
+        },
+        "enabled": {
+          "default": false,
+          "description": "The keys may sign in. Stays false without a key: releases before\n`password_login` refuse the whole file otherwise, and an update can\ngo back to one of them.",
+          "type": "boolean"
+        },
+        "password_login": {
+          "default": false,
+          "description": "Administrators may sign in with their user name and password.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "StatusLed": {
+      "description": "What the board's status LED shows.",
+      "oneOf": [
+        {
+          "const": "status",
+          "description": "Blink patterns for problems, updates and setup; otherwise the LED\nkeeps its normal job (card activity).",
+          "type": "string"
+        },
+        {
+          "const": "off",
+          "description": "Always dark.",
+          "type": "string"
+        }
+      ]
+    },
+    "SubscriptionKind": {
+      "enum": [
+        "block",
+        "allow"
+      ],
+      "type": "string"
+    },
+    "SystemConfig": {
+      "properties": {
+        "hostname": {
+          "default": "ruddi",
+          "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$",
+          "type": "string"
+        },
+        "profile": {
+          "$ref": "#/$defs/ProfileSetting",
+          "default": "auto"
+        },
+        "reset_button_gpio": {
+          "default": 0,
+          "description": "BCM number of the factory reset button's GPIO line; 0 = no button.",
+          "enum": [
+            0,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27
+          ],
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "status_led": {
+          "$ref": "#/$defs/StatusLed",
+          "default": "status"
+        },
+        "timezone": {
+          "default": "UTC",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "TimeConfig": {
+      "properties": {
+        "ntp_servers": {
+          "default": [
+            "162.159.200.1",
+            "162.159.200.123",
+            "216.239.35.0",
+            "216.239.35.4"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "type": "array"
+        },
+        "serve_lan": {
+          "default": true,
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "Toggle": {
+      "enum": [
+        "auto",
+        "on",
+        "off"
+      ],
+      "type": "string"
+    },
+    "UpdateConfig": {
+      "description": "`[update]`.",
+      "properties": {
+        "channel": {
+          "$ref": "#/$defs/Channel",
+          "default": "stable"
+        },
+        "mode": {
+          "$ref": "#/$defs/UpdateMode",
+          "default": "install"
+        },
+        "time": {
+          "default": "04:30",
+          "description": "Local time of the nightly check, `HH:MM`. The device adds up to half\nan hour, so that not every device asks at the same moment.",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+          "type": "string"
+        },
+        "url": {
+          "default": "",
+          "description": "Update server (`https://...`). Empty means the one built into the\nimage.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "UpdateMode": {
+      "description": "What the nightly run does.",
+      "oneOf": [
+        {
+          "const": "install",
+          "description": "Install new releases, restart into them and keep them if they work.",
+          "type": "string"
+        },
+        {
+          "const": "check",
+          "description": "Only look for new releases and show them.",
+          "type": "string"
+        },
+        {
+          "const": "off",
+          "description": "Never contact the update server on its own.",
+          "type": "string"
+        }
+      ]
+    },
+    "UpstreamSelection": {
+      "enum": [
+        "fastest",
+        "failover"
+      ],
+      "type": "string"
+    },
+    "WifiConfig": {
+      "description": "Wi-Fi client mode. The passphrase is a secret and lives in\n`/data/secrets/wifi.psk`, never in this file.",
+      "properties": {
+        "address": {
+          "description": "IPv4 address with prefix, e.g. `192.168.1.2/24` (static mode).",
+          "type": "string"
+        },
+        "country": {
+          "description": "Regulatory country, ISO 3166-1 alpha-2 (required when enabled).",
+          "pattern": "^[A-Z]{2}$",
+          "type": "string"
+        },
+        "enabled": {
+          "default": false,
+          "type": "boolean"
+        },
+        "gateway": {
+          "description": "Default gateway (static mode).",
+          "format": "ip",
+          "type": "string"
+        },
+        "hidden": {
+          "default": false,
+          "description": "The network does not broadcast its name (probe for it by name).",
+          "type": "boolean"
+        },
+        "ipv6_slaac": {
+          "default": true,
+          "description": "Take IPv6 addresses from router advertisements.",
+          "type": "boolean"
+        },
+        "mode": {
+          "$ref": "#/$defs/AddressMode",
+          "default": "dhcp"
+        },
+        "security": {
+          "$ref": "#/$defs/WifiSecurity",
+          "default": "wpa2"
+        },
+        "ssid": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "WifiSecurity": {
+      "description": "Which handshakes the Wi-Fi client offers.",
+      "oneOf": [
+        {
+          "const": "open",
+          "description": "No encryption.",
+          "type": "string"
+        },
+        {
+          "const": "wpa2",
+          "description": "WPA2-Personal (PSK). Also joins WPA2/WPA3 transition networks.",
+          "type": "string"
+        },
+        {
+          "const": "wpa2-wpa3",
+          "description": "WPA2 or WPA3-Personal (SAE), whichever the network offers.",
+          "type": "string"
+        },
+        {
+          "const": "wpa3",
+          "description": "WPA3-Personal (SAE) only.",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "config.toml of RuDDI OS, and a backup of it. What is left out has its default. Keys that a release does not know are kept.",
+  "properties": {
+    "dhcp": {
+      "$ref": "#/$defs/DhcpConfig",
+      "default": {
+        "enabled": false,
+        "hosts": [],
+        "ignore_other_servers": false,
+        "scopes": []
+      }
+    },
+    "diagnostics": {
+      "$ref": "#/$defs/DiagnosticsConfig",
+      "default": {
+        "clock_unsynced_grace_secs": 900,
+        "data_free_min_percent": 10,
+        "hold_secs": 300,
+        "load_high_per_cpu": 2.0,
+        "memory_pressure_high": 10.0,
+        "swap_high_percent": 25,
+        "temperature_high_c": 80
+      }
+    },
+    "dns": {
+      "$ref": "#/$defs/DnsConfig",
+      "default": {
+        "allow_clients": [
+          "127.0.0.0/8",
+          "10.0.0.0/8",
+          "172.16.0.0/12",
+          "192.168.0.0/16",
+          "169.254.0.0/16",
+          "100.64.0.0/10",
+          "::1/128",
+          "fc00::/7",
+          "fe80::/10"
+        ],
+        "allow_local_networks": true,
+        "block_ttl": 2,
+        "cache_entries": 10000,
+        "cache_exclude": [],
+        "cache_max_negative_ttl": 3600,
+        "cache_max_ttl": 86400,
+        "cache_min_ttl": 0,
+        "cache_snapshot": "auto",
+        "clients": [],
+        "cname_inspection": true,
+        "forwarders": [],
+        "groups": [],
+        "history": {
+          "exclude_clients": [],
+          "exclude_domains": [],
+          "flush_secs": 0,
+          "max_mib": 0,
+          "privacy": "full",
+          "query_days": 0,
+          "stats_days": 365
+        },
+        "listen": [
+          "0.0.0.0:53",
+          "[::]:53"
+        ],
+        "lists": [],
+        "local_domain": "home.arpa",
+        "local_ttl": 60,
+        "prefetch": true,
+        "rate_limit_per_minute": 1000,
+        "rebinding_allow": [],
+        "rebinding_protection": true,
+        "records": [],
+        "response_ip": [],
+        "response_mode": "null",
+        "rules": [],
+        "serve_stale": true,
+        "serve_stale_max_seconds": 86400,
+        "special": {
+          "doh_canary": true,
+          "private_relay": true,
+          "resolver_arpa": true
+        },
+        "special_domains": true,
+        "trusted_routers": [],
+        "upstream_selection": "fastest",
+        "upstream_timeout_ms": 1800,
+        "upstreams": [
+          "tls://9.9.9.9#dns.quad9.net",
+          "https://1.1.1.2/dns-query#security.cloudflare-dns.com",
+          "https://149.112.112.112/dns-query#dns.quad9.net",
+          "tls://1.0.0.2#security.cloudflare-dns.com",
+          "tls://[2620:fe::fe]#dns.quad9.net",
+          "https://[2606:4700:4700::1112]/dns-query#security.cloudflare-dns.com",
+          "https://[2620:fe::9]/dns-query#dns.quad9.net",
+          "tls://[2606:4700:4700::1002]#security.cloudflare-dns.com"
+        ]
+      }
+    },
+    "generation": {
+      "default": 0,
+      "format": "uint64",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "network": {
+      "$ref": "#/$defs/NetworkConfig",
+      "default": {
+        "confirm_secs": 120,
+        "ethernet": {
+          "address": null,
+          "gateway": null,
+          "ipv6_slaac": true,
+          "mode": "dhcp"
+        },
+        "wifi": {
+          "address": null,
+          "country": null,
+          "enabled": false,
+          "gateway": null,
+          "hidden": false,
+          "ipv6_slaac": true,
+          "mode": "dhcp",
+          "security": "wpa2",
+          "ssid": null
+        }
+      }
+    },
+    "schema": {
+      "const": 1,
+      "default": 1,
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "ssh": {
+      "$ref": "#/$defs/SshConfig",
+      "default": {
+        "authorized_keys": [],
+        "enabled": false,
+        "password_login": false
+      }
+    },
+    "system": {
+      "$ref": "#/$defs/SystemConfig",
+      "default": {
+        "hostname": "ruddi",
+        "profile": "auto",
+        "reset_button_gpio": 0,
+        "status_led": "status",
+        "timezone": "UTC"
+      }
+    },
+    "time": {
+      "$ref": "#/$defs/TimeConfig",
+      "default": {
+        "ntp_servers": [
+          "162.159.200.1",
+          "162.159.200.123",
+          "216.239.35.0",
+          "216.239.35.4"
+        ],
+        "serve_lan": true
+      }
+    },
+    "update": {
+      "$ref": "#/$defs/UpdateConfig",
+      "default": {
+        "channel": "stable",
+        "mode": "install",
+        "time": "04:30",
+        "url": ""
+      }
+    }
+  },
+  "title": "RuDDI OS settings",
+  "type": "object"
+}

@@ -1,0 +1,25 @@
+# Static musl binaries for the three RuDDI OS image builds.
+# Pure-Rust code links with the bundled rust-lld and Rust's self-contained musl,
+# so no cross C toolchain is needed. Crates that compile C (SQLite, mimalloc)
+# will need a cross C compiler when they arrive; see docs/building.md.
+[target.aarch64-unknown-linux-musl]
+linker = "rust-lld"
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.armv7-unknown-linux-musleabihf]
+linker = "rust-lld"
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.arm-unknown-linux-musleabihf]
+linker = "rust-lld"
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.x86_64-unknown-linux-musl]
+linker = "rust-lld"
+rustflags = ["-C", "target-feature=+crt-static"]
+
+# aws-lc takes its random seed from the kernel only. Its default source, the
+# jitter of the CPU's timing, takes about 3 s in an emulated Pi Zero; see
+# docs/building.md.
+[env]
+AWS_LC_SYS_NO_JITTER_ENTROPY = "1"

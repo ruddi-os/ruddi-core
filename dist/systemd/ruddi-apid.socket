@@ -1,0 +1,21 @@
+# Reference unit, installed by ruddi-os. systemd opens the web ports, so the
+# API daemon needs no privilege at all and a browser that comes during a
+# restart waits instead of failing. Port 80 only redirects to HTTPS and
+# answers the health check (GET /healthz).
+[Unit]
+Description=RuDDI API and web UI sockets
+
+[Socket]
+ListenStream=443
+ListenStream=80
+# Both IPv6 and IPv4; IPv4 alone on a kernel without IPv6.
+BindIPv6Only=both
+NoDelay=yes
+Backlog=64
+# One connection does not start one daemon.
+Accept=no
+# Never give up on the sockets: they are the way to repair the device.
+TriggerLimitIntervalSec=0
+
+[Install]
+WantedBy=sockets.target

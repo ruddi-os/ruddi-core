@@ -1,0 +1,138 @@
+# cargo-fuzz targets (plan section 7: parsers are fuzzed in CI).
+# Run with a nightly toolchain:  cargo +nightly fuzz run list_line
+[package]
+name = "ruddi-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+license = "AGPL-3.0-or-later"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+ruddi-common = { path = "../crates/common" }
+ruddi-listc = { path = "../crates/listc" }
+ruddi-dnsd = { path = "../crates/dnsd" }
+ruddi-dhcpd = { path = "../crates/dhcpd" }
+ruddi-sysd = { path = "../crates/sysd" }
+ruddi-apid = { path = "../crates/apid" }
+ruddi-history = { path = "../crates/history" }
+axum = { version = "0.8.9", default-features = false, features = ["query"] }
+hickory-proto = { version = "0.26.4", default-features = false, features = ["std"] }
+tokio = { version = "1", default-features = false, features = ["rt", "net", "time"] }
+serde_json = "1"
+crc32fast = "1"
+minisign-verify = "0.3"
+http = "1"
+toml_edit = { version = "0.25.22", default-features = false, features = ["parse", "display"] }
+tower-service = "0.3"
+
+# Not part of the main workspace: fuzzing needs nightly and libFuzzer.
+[workspace]
+
+[[bin]]
+name = "list_line"
+path = "fuzz_targets/list_line.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sysd_request"
+path = "fuzz_targets/sysd_request.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "config_parse"
+path = "fuzz_targets/config_parse.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ssh_key"
+path = "fuzz_targets/ssh_key.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "dns_message"
+path = "fuzz_targets/dns_message.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "dhcp_message"
+path = "fuzz_targets/dhcp_message.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "router_advert"
+path = "fuzz_targets/router_advert.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "api_filter"
+path = "fuzz_targets/api_filter.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "provision_file"
+path = "fuzz_targets/provision_file.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "lease_file"
+path = "fuzz_targets/lease_file.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "cache_snapshot"
+path = "fuzz_targets/cache_snapshot.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "list_file"
+path = "fuzz_targets/list_file.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "upstream_answer"
+path = "fuzz_targets/upstream_answer.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "api_request"
+path = "fuzz_targets/api_request.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "update_manifest"
+path = "fuzz_targets/update_manifest.rs"
+test = false
+doc = false
+bench = false

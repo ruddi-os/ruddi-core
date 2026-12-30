@@ -1,0 +1,30 @@
+# Reference unit, installed by ruddi-os. Runs once per boot, before
+# systemd-networkd: undoes a network change that was never confirmed, sets
+# the host name, and writes the network, Wi-Fi, SSH and DNS files from
+# /data/config/config.toml. Without /data nothing is written and the image's
+# DHCP defaults (/etc/systemd/network/20-wired.network) apply.
+[Unit]
+Description=Prepare RuDDI network settings
+Documentation=https://codeberg.org/RuDDI-OS/ruddi-core
+DefaultDependencies=no
+After=data.mount ruddi-restore-time.service ruddi-provision.service
+Wants=data.mount
+Before=systemd-networkd.service network-pre.target ruddi-wifi.service ruddi-ssh.service ruddi-sysd.service ruddi-dnsd.service shutdown.target
+Wants=network-pre.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/ruddi-sysd prepare-network
+# Writes /data, /run/systemd/network and /run/ruddi/dnsd.toml (group
+# ruddi-dns, so CAP_CHOWN); sets the host name (CAP_SYS_ADMIN).
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_DAC_OVERRIDE CAP_FOWNER CAP_CHOWN
+ProtectSystem=strict
+ReadWritePaths=/data /run
+ProtectHome=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=sysinit.target

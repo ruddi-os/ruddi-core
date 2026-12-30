@@ -1,0 +1,21 @@
+[package]
+name = "ruddi-sandbox"
+description = "Landlock rules and capability drop for the RuDDI daemons."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+landlock.workspace = true
+rustix = { workspace = true, features = ["thread"] }
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,95 @@
+[workspace]
+resolver = "3"
+members = ["crates/common", "crates/sys", "crates/listc", "crates/sysd", "crates/ctl", "crates/dnsd", "crates/dhcpd", "crates/history", "crates/apid", "crates/login", "crates/sandbox", "crates/release-tool"]
+
+[workspace.package]
+version = "0.9.6"
+edition = "2024"
+rust-version = "1.100"
+license = "AGPL-3.0-or-later"
+repository = "https://codeberg.org/RuDDI-OS/ruddi-core"
+authors = ["RuDDI OS contributors"]
+
+[workspace.dependencies]
+ruddi-common = { path = "crates/common", version = "0.9.6" }
+ruddi-sys = { path = "crates/sys", version = "0.9.6" }
+ruddi-listc = { path = "crates/listc", version = "0.9.6" }
+ruddi-apid = { path = "crates/apid", version = "0.9.6" }
+ruddi-history = { path = "crates/history", version = "0.9.6" }
+ruddi-sandbox = { path = "crates/sandbox", version = "0.9.6" }
+
+anyhow = "1.0.105"
+argon2 = { version = "0.6.0", default-features = false, features = ["alloc", "getrandom", "password-hash"] }
+aws-lc-rs = { version = "1.20.0", default-features = false, features = ["aws-lc-sys"] }
+axum = { version = "0.8.9", default-features = false, features = ["json", "query"] }
+bytes = "1.12.2"
+clap = { version = "4.6.10", default-features = false, features = ["std", "derive", "help", "usage", "error-context", "suggestions"] }
+crc32fast = "1.5.6"
+data-encoding = "2.11.1"
+fst = "0.4.7"
+h2 = "0.4.21"
+http = "1.4.0"
+hickory-proto = { version = "0.26.4", default-features = false, features = ["std"] }
+hyper = { version = "1.13.1", default-features = false, features = ["http1", "http2", "server"] }
+hyper-util = { version = "0.1.22", default-features = false, features = ["server-auto", "server-graceful", "service", "tokio"] }
+landlock = "0.4.8"
+libc = "0.2"
+memmap2 = "0.9.12"
+minisign-verify = "0.3.2"
+rand = "0.10"
+rcgen = { version = "0.14.12", default-features = false, features = ["aws_lc_rs", "pem"] }
+rusqlite = { version = "0.44.0", default-features = false, features = ["bundled", "cache", "hooks"] }
+rustls = { version = "0.23.49", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12"] }
+rustls-pki-types = { version = "1.16.0", features = ["std"] }
+rustix = { version = "1.1.6", default-features = false, features = ["std", "fs", "process", "time", "system", "mount", "rand"] }
+semver = "1.0.28"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+regex-lite = "0.1.9"
+schemars = { version = "1.2.3", default-features = false, features = ["derive", "std"] }
+socket2 = { version = "0.6", features = ["all"] }
+thiserror = "2.0.21"
+time = { version = "0.3.55", default-features = false, features = ["std"] }
+tokio = { version = "1.54.2", default-features = false }
+tokio-rustls = { version = "0.26.6", default-features = false, features = ["aws_lc_rs", "tls12"] }
+toml = { version = "1.2.3", default-features = false, features = ["parse", "serde", "std"] }
+toml_edit = { version = "0.25.22", default-features = false, features = ["parse", "display"] }
+tower-service = "0.3.3"
+tracing = { version = "0.1.45", default-features = false, features = ["std"] }
+tracing-subscriber = { version = "0.3.24", default-features = false, features = ["std", "fmt", "ansi"] }
+tz-rs = { version = "0.7.3", default-features = false, features = ["std"] }
+utoipa = { version = "6.0.0", features = ["axum_extras"] }
+
+# dev
+proptest = { version = "1.12.0", default-features = false, features = ["std"] }
+tempfile = "3.27.0"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unused_must_use = "deny"
+rust_2018_idioms = { level = "warn", priority = -1 }
+unreachable_pub = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+indexing_slicing = "warn"
+undocumented_unsafe_blocks = "deny"
+large_futures = "warn"
+cast_possible_truncation = "warn"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+panic = "unwind"
+
+# Size-first profile for experiments on Pi 1 / Zero (spike S3).
+[profile.release-small]
+inherits = "release"
+opt-level = "s"

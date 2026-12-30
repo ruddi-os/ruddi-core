@@ -1,0 +1,60 @@
+# Reference unit, installed by ruddi-os. Downloads the subscribed lists and
+# compiles /data/lists/lists.rbl; ruddi-dnsd picks the new file up by itself.
+# Started by ruddi-lists.timer, and by ruddi-sysd when the subscriptions
+# change. A failed download keeps the previous copy of that list.
+[Unit]
+Description=Update RuDDI DNS lists
+Documentation=https://codeberg.org/RuDDI-OS/ruddi-core
+After=ruddi-dnsd.service network-online.target data.mount
+Wants=network-online.target
+RequiresMountsFor=/data/lists
+# No start limit: adding several lists in a row starts this each time.
+# Failed runs retry after 10 minutes, slowing down to hourly.
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+User=ruddi-dns
+Group=ruddi-dns
+ExecStart=/usr/bin/ruddi-listc update --config /run/ruddi/dnsd.toml --dir /data/lists
+# Exit status 1 means every download failed (no network yet at boot).
+Restart=on-failure
+RestartSec=10min
+RestartSteps=3
+RestartMaxDelaySec=1h
+TimeoutStartSec=20min
+Nice=10
+IOSchedulingClass=idle
+CPUSchedulingPolicy=batch
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ReadWritePaths=/data/lists
+# The other programs' data.
+InaccessiblePaths=-/data/api -/data/secrets -/data/ssh -/data/network -/data/config -/data/history
+# Everything on the system bus belongs to root's programs.
+InaccessiblePaths=-/run/dbus
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+UMask=0022
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources @setuid @keyring @aio
+SystemCallErrorNumber=EPERM
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+# Compiling 400k rules peaks at about 21 MB on x86_64.
+MemoryMax=128M
