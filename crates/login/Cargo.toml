@@ -1,0 +1,29 @@
+[package]
+name = "ruddi-login"
+description = "Signs administrators in on the device's own screen and over SSH, with the accounts of the web interface."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[lib]
+name = "ruddi_login"
+
+[[bin]]
+name = "ruddi-login"
+path = "src/main.rs"
+
+[dependencies]
+ruddi-apid.workspace = true
+ruddi-common = { workspace = true, features = ["password"] }
+ruddi-sys.workspace = true
+rustix = { workspace = true, features = ["event", "stdio", "termios", "thread"] }
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

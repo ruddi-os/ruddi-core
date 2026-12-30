@@ -1,0 +1,46 @@
+[package]
+name = "ruddi-common"
+description = "Shared RuDDI types: config schema and store, sysd IPC protocol, atomic file writes, time helpers."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+build = "build.rs"
+
+[features]
+# Password hashing (Argon2id): apid and sysd.
+password = ["dep:argon2"]
+default = []
+# The JSON Schema of `config.toml`, for `schemas/config.schema.json`. No daemon
+# is built with it.
+schema = ["dep:schemars"]
+# Async framing helpers for daemons built on tokio.
+tokio = ["dep:tokio"]
+
+[dependencies]
+argon2 = { workspace = true, optional = true }
+minisign-verify.workspace = true
+rustix = { workspace = true, features = ["net"] }
+schemars = { workspace = true, optional = true }
+semver.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+regex-lite.workspace = true
+toml.workspace = true
+toml_edit.workspace = true
+tokio = { workspace = true, optional = true, features = ["io-util"] }
+
+[dev-dependencies]
+proptest.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["io-util", "rt", "macros", "net"] }
+
+[[example]]
+name = "config_schema"
+required-features = ["schema"]
+
+[lints]
+workspace = true

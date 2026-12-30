@@ -1,0 +1,33 @@
+#!/bin/sh
+# Stand-in for systemctl in the system test. Logs every call; "start" runs
+# the unit's ExecStart= as its User= in the background (like --no-block);
+# "reload" and "try-reload-or-restart" send SIGHUP to the PID in
+# /run/test/<unit>.pid. Everything else only logs.
+echo "systemctl $*" >> /run/test/systemctl.log
+verb=
+unit=
+for a in "$@"; do
+  case "$a" in
+    --*) ;;
+    *) if [ -z "$verb" ]; then verb=$a; elif [ -z "$unit" ]; then unit=$a; fi ;;
+  esac
+done
+file=/usr/lib/systemd/system/$unit
+case "$verb" in
+  reload | try-reload-or-restart)
+    pidfile=/run/test/${unit%.service}.pid
+    [ -f "$pidfile" ] && kill -HUP "$(cat "$pidfile")"
+    ;;
+  start | restart)
+    [ -f "$file" ] || exit 0
+    cmd=$(sed -n 's/^ExecStart=//p' "$file" | head -n 1)
+    user=$(sed -n 's/^User=//p' "$file" | head -n 1)
+    log=/run/test/$unit.log
+    if [ -n "$user" ]; then
+      su -s /bin/sh -c "$cmd; echo \"exit \$?\"" "$user" >> "$log" 2>&1 < /dev/null &
+    else
+      sh -c "$cmd; echo \"exit \$?\"" >> "$log" 2>&1 < /dev/null &
+    fi
+    ;;
+esac
+exit 0

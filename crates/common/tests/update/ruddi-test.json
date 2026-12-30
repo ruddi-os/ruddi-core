@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "compatible": "ruddi-test",
+  "channel": "stable",
+  "created": 1790000000,
+  "expires": 4000000000,
+  "release": {
+    "version": "0.6.0",
+    "build": "20270115120000",
+    "bundle": "https://updates.example.org/bundles/ruddi-test-0.6.0.raucb",
+    "manifest_hash": "34741d3963f6ac5ae2ecac1ad1eccf39fac0a0d66ddde8452c7ba4160e4eb2a3",
+    "size": 54000000,
+    "security": true,
+    "summary": "Fixes a security problem in the DNS engine.",
+    "notes": "https://updates.example.org/notes/0.6.0"
+  }
+}

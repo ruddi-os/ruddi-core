@@ -1,0 +1,39 @@
+# Reference unit, installed by ruddi-os. Writes the names of the
+# administrators to /run/userdb for the SSH server (docs/login.md). Started
+# by ruddi-login-users.path.
+[Unit]
+Description=Tell the SSH server the administrators
+Documentation=https://codeberg.org/RuDDI-OS/ruddi-core
+After=data.mount
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/ruddi-login users
+# CAP_DAC_READ_SEARCH: the accounts belong to ruddi-api and nobody else.
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_DAC_OVERRIDE
+NoNewPrivileges=yes
+ProtectSystem=strict
+RuntimeDirectory=userdb
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+ReadOnlyPaths=-/data
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM

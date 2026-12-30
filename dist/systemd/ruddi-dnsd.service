@@ -1,0 +1,89 @@
+# Reference unit, installed by ruddi-os. The DNS daemon: answers on port 53
+# (UDP and TCP) as the unprivileged user ruddi-dns. Its settings come from
+# /run/ruddi/dnsd.toml, written by ruddi-network-setup.service at boot and by
+# ruddi-sysd after each change (then `systemctl reload`). The control socket
+# (/run/ruddi/dnsd.sock: status, pause, live log) comes from
+# ruddi-dnsd-control.socket.
+[Unit]
+Description=RuDDI DNS daemon
+Documentation=https://codeberg.org/RuDDI-OS/ruddi-core
+After=ruddi-network-setup.service data.mount ruddi-dnsd-control.socket
+Wants=data.mount
+Requires=ruddi-dnsd-control.socket
+Before=nss-lookup.target
+Wants=nss-lookup.target
+# Never give up on DNS: restarts slow down instead (RestartSteps below).
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+User=ruddi-dns
+Group=ruddi-dns
+ExecStart=/usr/bin/ruddi-dnsd
+Sockets=ruddi-dnsd-control.socket
+# /run/ruddi-dnsd/diag.json: health items for ruddi-sysd.
+RuntimeDirectory=ruddi-dnsd
+RuntimeDirectoryMode=0755
+ExecReload=/bin/kill -HUP $MAINPID
+WatchdogSec=30s
+Restart=always
+RestartSec=1s
+RestartSteps=6
+RestartMaxDelaySec=30s
+TimeoutStopSec=10s
+# Port 53 only; nothing else is privileged.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=yes
+# Each forwarded query uses its own socket (random source port).
+LimitNOFILE=8192
+# Reads /run/ruddi/dnsd.toml and /data/lists. Writes the query history
+# (/data/history, read by ruddi-apid) and the cache snapshot on a clean stop
+# (/data/state/dnsd). "-": still starts when a folder is missing.
+ProtectSystem=strict
+ReadWritePaths=-/data/history -/data/state/dnsd
+# The other programs' data.
+InaccessiblePaths=-/data/api -/data/secrets -/data/ssh -/data/network -/data/config
+# Everything on the system bus belongs to root's programs.
+InaccessiblePaths=-/run/dbus
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+# No ProtectClock=: it blocks adjtimex() altogether, also the read-only
+# call that tells whether NTP has synchronised the clock (needed for
+# certificates while the clock is behind, see docs/dnsd.md). Setting the
+# clock still needs CAP_SYS_TIME, which this service can never have.
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+# 0027: group ruddi-api reads the history (the folder is setgid).
+UMask=0027
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources @setuid @keyring @aio @memlock @ipc
+SystemCallFilter=~splice tee vmsplice userfaultfd kcmp
+SystemCallFilter=adjtimex
+# Gives up CAP_NET_BIND_SERVICE once port 53 is open.
+SystemCallFilter=capset
+# The history writer thread lowers its own priority.
+SystemCallFilter=setpriority
+SystemCallErrorNumber=EPERM
+# AF_NETLINK: the device's own addresses (answers for its host name).
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+# DNS is the appliance's job: last to be killed, protected from reclaim.
+OOMScoreAdjust=-900
+MemoryLow=32M
+MemoryMax=128M
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,196 @@
+# RuDDI default list catalog (plan 9.2): metadata only. The lists belong to
+# their authors and carry their own licenses; RuDDI downloads them on the
+# device only when the owner subscribes.
+#
+# Every entry was downloaded and compiled with `ruddi-listc` on the date in
+# `checked`; `rules` is what it found then (lists change daily). Check
+# again before a release:
+#   cargo run -p ruddi-listc --example check_catalog
+#
+# Fields: id (becomes the subscription name), title, description, url,
+# homepage, license (SPDX), kind ("block" or "allow"), category ("ads",
+# "trackers", "security", "bypass", "adult", "gambling", "social",
+# "allow"), rules, recommended (profiles for which the setup wizard
+# preselects the list: "lite", "standard").
+schema = 1
+checked = "2026-12-28"
+
+[[list]]
+id = "multi-light"
+title = "Multi Light (HaGeZi)"
+description = "Ads, trackers, telemetry and some malware, limited to widely used domains. Small, and rarely breaks anything."
+url = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/light.txt"
+homepage = "https://github.com/hagezi/dns-blocklists"
+license = "GPL-3.0"
+kind = "block"
+category = "ads"
+rules = 101123
+recommended = ["lite"]
+
+[[list]]
+id = "multi-normal"
+title = "Multi Normal (HaGeZi)"
+description = "Ads, trackers, telemetry, phishing and malware. A good default for most homes."
+url = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/multi.txt"
+homepage = "https://github.com/hagezi/dns-blocklists"
+license = "GPL-3.0"
+kind = "block"
+category = "ads"
+rules = 196097
+recommended = ["standard"]
+
+[[list]]
+id = "multi-pro"
+title = "Multi Pro (HaGeZi)"
+description = "Broader than Normal: more trackers and badware. Now and then a site needs an allow rule."
+url = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/pro.txt"
+homepage = "https://github.com/hagezi/dns-blocklists"
+license = "GPL-3.0"
+kind = "block"
+category = "ads"
+rules = 241597
+recommended = []
+
+[[list]]
+id = "multi-pro-plus"
+title = "Multi Pro++ (HaGeZi)"
+description = "Aggressive: blocks more than Pro, including some affiliate and referral links. Expect to add allow rules."
+url = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/pro.plus.txt"
+homepage = "https://github.com/hagezi/dns-blocklists"
+license = "GPL-3.0"
+kind = "block"
+category = "ads"
+rules = 282567
+recommended = []
+
+[[list]]
+id = "unified-hosts"
+title = "Unified hosts (Steven Black)"
+description = "Long-running hosts file that merges several curated sources of ad and malware domains."
+url = "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"
+homepage = "https://github.com/StevenBlack/hosts"
+license = "MIT"
+kind = "block"
+category = "ads"
+rules = 86048
+recommended = []
+
+[[list]]
+id = "onehosts-lite"
+title = "1Hosts Lite"
+description = "Ads and trackers, kept small to avoid breaking sites."
+url = "https://raw.githubusercontent.com/badmojr/1Hosts/master/Lite/adblock.txt"
+homepage = "https://github.com/badmojr/1Hosts"
+license = "MPL-2.0"
+kind = "block"
+category = "ads"
+rules = 102259
+recommended = []
+
+[[list]]
+id = "adguard-dns"
+title = "AdGuard DNS filter"
+description = "Ads and trackers, written for DNS-level blocking. Rules that need more than a domain name are skipped."
+url = "https://raw.githubusercontent.com/AdguardTeam/AdGuardSDNSFilter/gh-pages/Filters/filter.txt"
+homepage = "https://github.com/AdguardTeam/AdGuardSDNSFilter"
+license = "GPL-3.0"
+kind = "block"
+category = "ads"
+rules = 211184
+recommended = []
+
+[[list]]
+id = "cname-trackers"
+title = "Disguised CNAME trackers (AdGuard)"
+description = "Tracker domains that hide behind a site's own subdomain with a CNAME record. Works with CNAME inspection, which is on by default."
+url = "https://raw.githubusercontent.com/AdguardTeam/cname-trackers/master/data/combined_disguised_trackers_justdomains.txt"
+homepage = "https://github.com/AdguardTeam/cname-trackers"
+license = "MIT"
+kind = "block"
+category = "trackers"
+rules = 307332
+recommended = []
+
+[[list]]
+id = "threat-intel-medium"
+title = "Threat Intelligence Feeds, medium (HaGeZi)"
+description = "Malware, phishing, scam and command-and-control domains from many feeds, cut to the most important ones."
+url = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/tif.medium.txt"
+homepage = "https://github.com/hagezi/dns-blocklists"
+license = "GPL-3.0"
+kind = "block"
+category = "security"
+rules = 258833
+recommended = ["standard"]
+
+[[list]]
+id = "threat-intel"
+title = "Threat Intelligence Feeds, full (HaGeZi)"
+description = "The full feed: the strongest protection against malware and phishing, but large. Prefer the medium version on small boards."
+url = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/tif.txt"
+homepage = "https://github.com/hagezi/dns-blocklists"
+license = "GPL-3.0"
+kind = "block"
+category = "security"
+rules = 868119
+recommended = []
+
+[[list]]
+id = "dns-bypass"
+title = "Encrypted DNS, VPN, Tor and proxy bypass (HaGeZi)"
+description = "Public encrypted DNS servers, VPNs and proxies that devices use to go around this resolver. Useful for groups such as children's devices."
+url = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/doh-vpn-proxy-bypass.txt"
+homepage = "https://github.com/hagezi/dns-blocklists"
+license = "GPL-3.0"
+kind = "block"
+category = "bypass"
+rules = 15380
+recommended = []
+
+[[list]]
+id = "adult"
+title = "Adult content (HaGeZi NSFW)"
+description = "Adult sites. Meant for a group, for example children's devices."
+url = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/nsfw.txt"
+homepage = "https://github.com/hagezi/dns-blocklists"
+license = "GPL-3.0"
+kind = "block"
+category = "adult"
+rules = 314103
+recommended = []
+
+[[list]]
+id = "gambling"
+title = "Gambling (HaGeZi)"
+description = "Betting and casino sites. Large."
+url = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/gambling.txt"
+homepage = "https://github.com/hagezi/dns-blocklists"
+license = "GPL-3.0"
+kind = "block"
+category = "gambling"
+rules = 750752
+recommended = []
+
+[[list]]
+id = "social"
+title = "Social media (Steven Black)"
+description = "The big social networks. Meant for a group, for example children's devices or work hours."
+url = "https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/social-only/hosts"
+homepage = "https://github.com/StevenBlack/hosts"
+license = "MIT"
+kind = "block"
+category = "social"
+rules = 3808
+recommended = []
+
+[[list]]
+id = "referral-allow"
+title = "Referral and affiliate links (HaGeZi allowlist)"
+description = "Lets links in mails and search results through that stricter lists block. Rules with wildcards are skipped."
+url = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/whitelist-referral.txt"
+homepage = "https://github.com/hagezi/dns-blocklists"
+license = "GPL-3.0"
+kind = "allow"
+category = "allow"
+rules = 920
+recommended = []

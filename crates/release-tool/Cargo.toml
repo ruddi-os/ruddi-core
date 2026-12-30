@@ -1,0 +1,29 @@
+[package]
+name = "ruddi-release-tool"
+description = "ruddi-release: builds, signs and checks the files on the RuDDI OS update server. Not part of the image."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish = false
+
+[[bin]]
+name = "ruddi-release"
+path = "src/main.rs"
+
+[dependencies]
+ruddi-common.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+minisign-verify.workspace = true
+semver.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+time.workspace = true
+toml.workspace = true
+
+[lints]
+workspace = true

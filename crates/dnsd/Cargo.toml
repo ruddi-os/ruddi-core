@@ -1,0 +1,47 @@
+[package]
+name = "ruddi-dnsd"
+description = "RuDDI DNS daemon: filtering forwarder with cache, local zone and blocklists."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "ruddi-dnsd"
+path = "src/main.rs"
+
+[dependencies]
+ruddi-common = { workspace = true, features = ["tokio"] }
+ruddi-sandbox.workspace = true
+ruddi-sys.workspace = true
+ruddi-listc.workspace = true
+ruddi-history.workspace = true
+anyhow.workspace = true
+bytes.workspace = true
+clap.workspace = true
+h2.workspace = true
+hickory-proto.workspace = true
+http.workspace = true
+rand.workspace = true
+regex-lite.workspace = true
+rustix = { workspace = true, features = ["system"] }
+serde.workspace = true
+serde_json.workspace = true
+rustls.workspace = true
+rustls-pki-types.workspace = true
+socket2.workspace = true
+tokio = { workspace = true, features = ["rt", "rt-multi-thread", "net", "time", "macros", "signal", "sync", "io-util"] }
+tokio-rustls.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+crc32fast.workspace = true
+rcgen.workspace = true
+tempfile.workspace = true
+time.workspace = true
+
+[lints]
+workspace = true

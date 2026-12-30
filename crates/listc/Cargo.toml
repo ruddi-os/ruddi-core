@@ -1,0 +1,32 @@
+[package]
+name = "ruddi-listc"
+description = "RuDDI blocklist parser, compiler and matcher (memory-mapped FST of reversed domain names)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "ruddi-listc"
+path = "src/main.rs"
+
+[dependencies]
+ruddi-common.workspace = true
+ruddi-sandbox.workspace = true
+ruddi-sys.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+crc32fast.workspace = true
+fst.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

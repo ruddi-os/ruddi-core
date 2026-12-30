@@ -1,0 +1,14 @@
+# Reference unit, installed by ruddi-os. Updates the DNS lists a few minutes
+# after boot and then once a day, at a random time so that many devices do
+# not hit the list servers together.
+[Unit]
+Description=Update RuDDI DNS lists daily
+Documentation=https://codeberg.org/RuDDI-OS/ruddi-core
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=1d
+RandomizedDelaySec=1h
+
+[Install]
+WantedBy=timers.target

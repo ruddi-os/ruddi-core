@@ -1,0 +1,37 @@
+# Reference unit, installed by ruddi-os. Runs once per boot, after /data is
+# mounted (or could not be) and before everything that uses it: brings back a
+# damaged /data, does a factory reset that was asked for, takes over
+# provision.toml from the boot selection partition, and shows the setup code
+# on the console. See docs/provisioning.md.
+[Unit]
+Description=First setup and recovery of RuDDI OS
+Documentation=https://codeberg.org/RuDDI-OS/ruddi-core
+DefaultDependencies=no
+# ruddi-data-prepare (ruddi-os) grows the data partition at the first boot.
+After=ruddi-data-prepare.service data.mount ruddi-restore-time.service
+Wants=data.mount getty-pre.target
+Before=ruddi-network-setup.service systemd-tmpfiles-setup.service ruddi-sysd.service getty-pre.target shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/ruddi-sysd provision
+# Checking or making a file system on a big, slow card.
+TimeoutStartSec=45min
+# No private mount namespace here (ProtectSystem=, PrivateTmp=, ...): when
+# /data has to be made again, `data.mount` starts while this runs, and it
+# must become visible inside. So the limits are on capabilities instead:
+# mounting, and files of any owner in /data.
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_DAC_OVERRIDE CAP_FOWNER CAP_CHOWN CAP_FSETID
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+UMask=0022
+
+[Install]
+WantedBy=sysinit.target

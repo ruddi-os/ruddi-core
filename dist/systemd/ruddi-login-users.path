@@ -1,0 +1,13 @@
+# Reference unit, installed by ruddi-os. While SSH takes passwords, the SSH
+# server must know each administrator; ruddi-ssh.service starts this. See
+# docs/login.md.
+[Unit]
+Description=Watch for new administrators
+Documentation=https://codeberg.org/RuDDI-OS/ruddi-core
+PartOf=ruddi-ssh.service
+ConditionPathExists=/data/ssh/password
+
+[Path]
+# ruddi-apid replaces the file, also at each sign-in.
+PathChanged=/data/api/accounts.json
+TriggerLimitIntervalSec=0

@@ -1,0 +1,23 @@
+# Reference unit, installed by ruddi-os. Moves the clock forward to the
+# time saved in /data (or the image build time) before anything that
+# needs a plausible clock starts. Never moves it backwards. Plan 4.4.
+[Unit]
+Description=Restore the clock from /data
+DefaultDependencies=no
+# /data is mounted nofail; without it the build time is used.
+After=data.mount
+Wants=data.mount
+Before=time-set.target sysinit.target shutdown.target
+Wants=time-set.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/ruddi-sysd restore-time
+CapabilityBoundingSet=CAP_SYS_TIME CAP_DAC_READ_SEARCH
+ProtectSystem=strict
+PrivateNetwork=yes
+
+[Install]
+WantedBy=sysinit.target

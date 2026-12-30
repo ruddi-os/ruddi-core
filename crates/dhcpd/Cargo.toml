@@ -1,0 +1,35 @@
+[package]
+name = "ruddi-dhcpd"
+description = "RuDDI DHCPv4 server: leases, fixed addresses, device names for DNS, check for other DHCP servers."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "ruddi-dhcpd"
+path = "src/main.rs"
+
+[dependencies]
+ruddi-common = { workspace = true, features = ["tokio"] }
+ruddi-sandbox.workspace = true
+ruddi-sys.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+rand.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+socket2.workspace = true
+tokio = { workspace = true, features = ["rt", "net", "time", "macros", "signal", "sync", "io-util"] }
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+toml.workspace = true
+proptest.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

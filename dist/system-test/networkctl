@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stand-in for networkctl in the system test: only logs.
+echo "networkctl $*" >> /run/test/systemctl.log
+exit 0
